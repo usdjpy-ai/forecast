@@ -172,8 +172,8 @@ const I18N = {
     reasons: {}
   },
   en: {
-    title: 'USD/JPY <span class="ai">AI</span> Forecast', docTitle: 'USD/JPY AI Forecast | Morning & Evening Outlook and Results',
-    sub: 'AI model forecasts for USD/JPY direction, with a public record of the results.<br>Updated twice a day: morning (02:00→15:00 UTC) and evening (15:00→02:00 UTC).',
+    title: 'USD/JPY <span class="ai">AI</span> Forecast', docTitle: 'USD/JPY AI Forecast | Twice-Daily Outlook and Results',
+    sub: 'AI model forecasts for USD/JPY direction, with a public record of the results.<br>Updated twice a day: Session 1 (02:00→15:00 UTC) and Session 2 (15:00→02:00 UTC).',
     latest: 'Latest forecast', summary: 'Paper-trading record', history: 'Past forecasts and results',
     summaryNote: 'Profit/loss is the raw price move per unit, before spread and swap. No real orders are placed.',
     historyNote: 'Profit/loss shows the raw move if traded. No-trade slots are recorded with no profit/loss (—).',
@@ -181,7 +181,7 @@ const I18N = {
     head: ['Period','Outlook','Decision','Base','Forecast','Result','Move','P/L','Hit'],
     loading: 'Loading…', noData: 'The first forecast will appear after the next scheduled run.', noSummary: 'No record yet',
     loadError: 'Could not load the data.', outlook: d => d + ' outlook',
-    target: (a,b,s) => `Period: from the ${a} price to the ${b} price (${s} slot)`,
+    target: (a,b,s) => `Period: from the ${a} price to the ${b} price (${s})`,
     base: 'Base price', predicted: 'Forecast price', at: t => 'at ' + t,
     guide: 'Typical move size (average range)', guideVal: v => `about ±${v} yen`,
     wide: 'Wider band (past closes fell inside about 80% of the time)',
@@ -190,7 +190,7 @@ const I18N = {
     settled: 'Settled', settledSub: (a,b) => `${a} trades · ${b} no-trades`, times: n => n,
     dirAcc: 'Direction accuracy', dirAccSub: 'settled slots', win: 'Win rate', winSub: 'traded slots',
     pnl: 'Total P/L (raw)', pnlSub: 'per unit', waiting: 'pending', yenUnit: '',
-    slot: { morning: 'morning', evening: 'evening' },
+    slot: { morning: 'Session 1', evening: 'Session 2' },
     direction: { '上昇': 'Upward', '下落': 'Downward' },
     decision: { '買い': 'Buy', '売り': 'Sell' },
     reasons: {
