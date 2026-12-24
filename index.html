@@ -4,9 +4,97 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ドル円AI予測</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 760px; padding: 24px 16px 48px; line-height: 1.6; color: #1a1a1a; }
+  h1 { font-size: 1.6rem; margin-bottom: 4px; }
+  h2 { font-size: 1.15rem; margin-top: 32px; border-bottom: 2px solid #ddd; padding-bottom: 4px; }
+  .sub { color: #555; margin-top: 0; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-top: 12px; }
+  .conclusion { font-size: 1.25rem; font-weight: bold; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { border-bottom: 1px solid #e5e5e5; padding: 6px 8px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  .wrap { overflow-x: auto; }
+  .pos { color: #0a7a2f; } .neg { color: #c0392b; }
+  .note { color: #555; font-size: 0.85rem; }
+  footer { margin-top: 40px; color: #555; font-size: 0.85rem; border-top: 1px solid #ddd; padding-top: 12px; }
+</style>
 </head>
 <body>
 <h1>ドル円AI予測</h1>
-<p>準備中です。AIモデルの予測値と実績を公表するサイトです。投資助言ではありません。投資判断はご自身の責任で行ってください。</p>
+<p class="sub">AIモデルによるドル円の方向予測と、その結果の記録です。朝（11時→24時）と夜（24時→翌11時）の2回更新します。</p>
+
+<h2>最新予測</h2>
+<div class="card" id="latest">読み込み中…</div>
+
+<h2>紙上実績</h2>
+<div class="card" id="summary">読み込み中…</div>
+<p class="note">損益はスプレッド・スワップを引かない素の値動き（1通貨あたり）です。実際の注文は行っていません。</p>
+
+<h2>過去の予測と結果</h2>
+<div class="wrap"><table id="history">
+<thead><tr><th>対象</th><th>見通し</th><th>判断</th><th>基準価格</th><th>予測価格</th><th>結果価格</th><th>値動き</th><th>損益</th><th>的中</th></tr></thead>
+<tbody></tbody>
+</table></div>
+
+<footer>
+<p>本サイトはAIモデルの予測値と実績を公表するもので、投資助言ではありません。予測の正確性を保証するものではなく、投資判断はご自身の責任で行ってください。</p>
+</footer>
+
+<script>
+const yen = v => v == null ? "—" : v.toFixed(3) + "円";
+const signed = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(3) + "円";
+const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
+const slotLabel = s => s === "morning" ? "朝" : s === "evening" ? "夜" : "";
+function fmtTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+fetch("data/forecast.json", { cache: "no-store" })
+  .then(r => r.json())
+  .then(data => {
+    const latestEl = document.getElementById("latest");
+    const summaryEl = document.getElementById("summary");
+    if (!data.latest) {
+      latestEl.textContent = "初回の予測データは、次回の予測実行後に表示されます。";
+      summaryEl.textContent = "実績はまだありません。";
+      return;
+    }
+    const l = data.latest;
+    latestEl.innerHTML =
+      `<div class="conclusion">${l.direction}見通し・${l.decision}</div>` +
+      `<div>理由: ${l.decision_reason ?? "—"}</div>` +
+      `<div>対象: ${fmtTime(l.base_time_jst)} の価格から ${fmtTime(l.target_time_jst)} の価格まで（${slotLabel(l.slot)}枠）</div>` +
+      `<div>基準価格: ${yen(l.base_price)}　予測価格: ${yen(l.predicted_price)}（${signed(l.predicted_move_yen)}）</div>` +
+      (l.guide_width_yen != null
+        ? `<div>値動きの目安: 上下約${l.guide_width_yen.toFixed(2)}円（${yen(l.guide_lower_price)}〜${yen(l.guide_upper_price)}）</div>`
+        : "") +
+      (l.stop_guide_price != null ? `<div>損切り目安: ${yen(l.stop_guide_price)}</div>` : "") +
+      `<div class="note">更新: ${fmtTime(data.updated_at_jst)}</div>`;
+    const s = data.summary || {};
+    summaryEl.innerHTML =
+      `決済済み ${s.settled ?? 0}回（取引 ${s.trades ?? 0}回・見送り ${s.no_trades ?? 0}回）` +
+      `　方向的中率 ${pct(s.direction_accuracy)}　勝率 ${pct(s.win_rate)}` +
+      `　損益合計 <span class="${(s.total_raw_pnl_yen ?? 0) >= 0 ? "pos" : "neg"}">${signed(s.total_raw_pnl_yen)}</span>`;
+    const tbody = document.querySelector("#history tbody");
+    [...(data.history || [])].reverse().forEach(h => {
+      const tr = document.createElement("tr");
+      const pnl = h.raw_pnl_yen == null ? "—" :
+        `<span class="${h.raw_pnl_yen >= 0 ? "pos" : "neg"}">${signed(h.raw_pnl_yen)}</span>`;
+      tr.innerHTML =
+        `<td>${fmtTime(h.base_time_jst)}→${fmtTime(h.target_time_jst)}（${slotLabel(h.slot)}）</td>` +
+        `<td>${h.direction ?? "—"}</td><td>${h.decision}</td>` +
+        `<td>${yen(h.base_price)}</td><td>${yen(h.predicted_price)}</td>` +
+        `<td>${h.status === "SETTLED" ? yen(h.settlement_price) : "結果待ち"}</td>` +
+        `<td>${signed(h.price_move_yen)}</td><td>${pnl}</td>` +
+        `<td>${h.direction_hit == null ? "—" : h.direction_hit ? "○" : "×"}</td>`;
+      tbody.appendChild(tr);
+    });
+  })
+  .catch(() => {
+    document.getElementById("latest").textContent = "データを読み込めませんでした。";
+  });
+</script>
 </body>
 </html>
