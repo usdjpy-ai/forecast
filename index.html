@@ -118,38 +118,132 @@
 <body>
 <div class="container">
 <header>
-  <h1>ドル円<span class="ai">AI</span>予測</h1>
-  <p class="sub">AIモデルによるドル円の方向予測と、その結果の記録です。<br>朝（11時→24時）と夜（24時→翌11時）の1日2回更新します。</p>
+  <div style="display:flex;justify-content:space-between;align-items:start;gap:10px"><h1 id="t-title">ドル円<span class="ai">AI</span>予測</h1><button id="lang-btn" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 14px;font-size:.9rem;cursor:pointer">English</button></div>
+  <p class="sub" id="t-sub">AIモデルによるドル円の方向予測と、その結果の記録です。<br>朝（11時→24時）と夜（24時→翌11時）の1日2回更新します。</p>
 </header>
 
-<h2>最新予測</h2>
+<h2 id="t-latest">最新予測</h2>
 <div class="card" id="latest">読み込み中…</div>
 
-<h2>紙上実績</h2>
+<h2 id="t-summary">紙上実績</h2>
 <div class="stats" id="summary">
   <div class="stat"><div class="label">読み込み中…</div></div>
 </div>
-<p class="note">損益はスプレッド・スワップを引かない素の値動き（1通貨あたり）です。実際の注文は行っていません。</p>
+<p class="note" id="t-summary-note">損益はスプレッド・スワップを引かない素の値動き（1通貨あたり）です。実際の注文は行っていません。</p>
 
 <!-- アフィリエイト設置場所（将来用）: 紙上実績と過去一覧の間。今は広告・リンクなし -->
 
-<h2>過去の予測と結果</h2>
+<h2 id="t-history">過去の予測と結果</h2>
 <div class="wrap"><table id="history">
-<thead><tr><th>対象</th><th>見通し</th><th>判断</th><th>基準価格</th><th>予測価格</th><th>結果価格</th><th>値動き</th><th>損益</th><th>的中</th></tr></thead>
+<thead><tr id="t-head"><th>対象</th><th>見通し</th><th>判断</th><th>基準価格</th><th>予測価格</th><th>結果価格</th><th>値動き</th><th>損益</th><th>的中</th></tr></thead>
 <tbody></tbody>
 </table></div>
-<p class="note">損益は取引した場合の素の値動きです。見送りの回は損益なし（—）として記録しています。</p>
+<p class="note" id="t-history-note">損益は取引した場合の素の値動きです。見送りの回は損益なし（—）として記録しています。</p>
 
 <footer>
-<p>本サイトはAIモデルの予測値と実績を公表するもので、投資助言ではありません。予測の正確性を保証するものではなく、投資判断はご自身の責任で行ってください。紙上運用のため、実際の注文は行っていません。</p>
+<p id="t-footer">本サイトはAIモデルの予測値と実績を公表するもので、投資助言ではありません。予測の正確性を保証するものではなく、投資判断はご自身の責任で行ってください。紙上運用のため、実際の注文は行っていません。</p>
 </footer>
 </div>
 
 <script>
-const yen = v => v == null ? "—" : v.toFixed(3) + "円";
-const signed = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(3) + "円";
+const I18N = {
+  ja: {
+    title: 'ドル円<span class="ai">AI</span>予測', docTitle: 'ドル円AI予測｜朝・夜の方向予測と結果記録',
+    sub: 'AIモデルによるドル円の方向予測と、その結果の記録です。<br>朝（11時→24時）と夜（24時→翌11時）の1日2回更新します。',
+    latest: '最新予測', summary: '紙上実績', history: '過去の予測と結果',
+    summaryNote: '損益はスプレッド・スワップを引かない素の値動き（1通貨あたり）です。実際の注文は行っていません。',
+    historyNote: '損益は取引した場合の素の値動きです。見送りの回は損益なし（—）として記録しています。',
+    footer: '本サイトはAIモデルの予測値と実績を公表するもので、投資助言ではありません。予測の正確性を保証するものではなく、投資判断はご自身の責任で行ってください。紙上運用のため、実際の注文は行っていません。',
+    head: ['対象','見通し','判断','基準価格','予測価格','結果価格','値動き','損益','的中'],
+    loading: '読み込み中…', noData: '初回の予測データは、次回の予測実行後に表示されます。', noSummary: '実績はまだありません',
+    loadError: 'データを読み込めませんでした。', outlook: d => d + '見通し',
+    target: (a,b,s) => `対象: ${a} の価格から ${b} の価格まで（${s}枠）`,
+    base: '基準価格', predicted: '予測価格', at: t => t + '時点',
+    guide: '値動きの目安（平均的な値動き幅）', guideVal: v => `上下約${v}円`,
+    wide: '広めの価格帯（終値が収まる割合は過去約8割）',
+    stop: '損切り目安', stopNote: '大きな損失を抑えるための参考で、約定価格を保証しません', stopNone: '取引見送りのため表示しません',
+    reason: '判断の理由', updated: t => '更新: ' + t,
+    settled: '決済済み', settledSub: (a,b) => `取引 ${a}回・見送り ${b}回`, times: n => n + '回',
+    dirAcc: '方向的中率', dirAccSub: '決済済みの回', win: '勝率', winSub: '取引した回',
+    pnl: '損益合計（素）', pnlSub: '1通貨あたり', waiting: '結果待ち', yenUnit: '円',
+    slot: { morning: '朝', evening: '夜' },
+    direction: { '上昇': '上昇', '下落': '下落' },
+    decision: { '買い': '買い', '売り': '売り' },
+    reasons: {}
+  },
+  en: {
+    title: 'USD/JPY <span class="ai">AI</span> Forecast', docTitle: 'USD/JPY AI Forecast | Morning & Evening Outlook and Results',
+    sub: 'AI model forecasts for USD/JPY direction, with a public record of the results.<br>Updated twice a day: morning (11:00→24:00 JST) and evening (24:00→11:00 JST).',
+    latest: 'Latest forecast', summary: 'Paper-trading record', history: 'Past forecasts and results',
+    summaryNote: 'Profit/loss is the raw price move per unit, before spread and swap. No real orders are placed.',
+    historyNote: 'Profit/loss shows the raw move if traded. No-trade slots are recorded with no profit/loss (—).',
+    footer: 'This site publishes AI model forecasts and results. It is not investment advice and does not guarantee accuracy. Investment decisions are your own responsibility. This is paper trading; no real orders are placed.',
+    head: ['Period','Outlook','Decision','Base','Forecast','Result','Move','P/L','Hit'],
+    loading: 'Loading…', noData: 'The first forecast will appear after the next scheduled run.', noSummary: 'No record yet',
+    loadError: 'Could not load the data.', outlook: d => d + ' outlook',
+    target: (a,b,s) => `Period: from the ${a} price to the ${b} price (${s} slot, JST)`,
+    base: 'Base price', predicted: 'Forecast price', at: t => 'at ' + t,
+    guide: 'Typical move size (average range)', guideVal: v => `about ±${v} yen`,
+    wide: 'Wider band (past closes fell inside about 80% of the time)',
+    stop: 'Stop-loss guide', stopNote: 'A reference to limit large losses; execution price is not guaranteed', stopNone: 'Not shown for no-trade slots',
+    reason: 'Reason', updated: t => 'Updated: ' + t,
+    settled: 'Settled', settledSub: (a,b) => `${a} trades · ${b} no-trades`, times: n => n,
+    dirAcc: 'Direction accuracy', dirAccSub: 'settled slots', win: 'Win rate', winSub: 'traded slots',
+    pnl: 'Total P/L (raw)', pnlSub: 'per unit', waiting: 'pending', yenUnit: '',
+    slot: { morning: 'morning', evening: 'evening' },
+    direction: { '上昇': 'Upward', '下落': 'Downward' },
+    decision: { '買い': 'Buy', '売り': 'Sell' },
+    reasons: {
+      '年末年始': 'Year-end / New Year holiday period',
+      '市場休場': 'Market holiday',
+      '値動きが荒い': 'Volatile market conditions',
+      '週末': 'Weekend carry avoidance',
+      '指標': 'Major economic indicator scheduled'
+    }
+  }
+};
+let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en'
+  : (navigator.language || '').startsWith('ja') ? 'ja' : 'en';
+let DATA = null;
+const T = () => I18N[lang];
+const trDirection = d => T().direction[d] || d;
+const trDecision = d => {
+  if (T().decision[d]) return T().decision[d];
+  if (lang === 'en' && String(d).startsWith('取引見送り')) {
+    const m = String(d).match(/（(.+)）/);
+    return 'No trade' + (m ? ` (${trReason(m[1])})` : '');
+  }
+  return d;
+};
+const trReason = r => {
+  if (lang === 'ja' || !r) return r;
+  for (const [k, v] of Object.entries(T().reasons)) if (String(r).includes(k)) return v;
+  return r;
+};
+function applyStatic() {
+  const t = T();
+  document.documentElement.lang = lang;
+  document.title = t.docTitle;
+  document.getElementById('t-title').innerHTML = t.title;
+  document.getElementById('t-sub').innerHTML = t.sub;
+  document.getElementById('t-latest').textContent = t.latest;
+  document.getElementById('t-summary').textContent = t.summary;
+  document.getElementById('t-summary-note').textContent = t.summaryNote;
+  document.getElementById('t-history').textContent = t.history;
+  document.getElementById('t-history-note').textContent = t.historyNote;
+  document.getElementById('t-footer').textContent = t.footer;
+  document.querySelectorAll('#t-head th').forEach((th, i) => th.textContent = t.head[i]);
+  document.getElementById('lang-btn').textContent = lang === 'ja' ? 'English' : '日本語';
+}
+document.getElementById('lang-btn').addEventListener('click', () => {
+  lang = lang === 'ja' ? 'en' : 'ja';
+  applyStatic();
+  if (DATA) render(DATA);
+});
+const yen = v => v == null ? "—" : v.toFixed(3) + T().yenUnit;
+const signed = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(3) + T().yenUnit;
 const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
-const slotLabel = s => s === "morning" ? "朝" : s === "evening" ? "夜" : "";
+const slotLabel = s => T().slot[s] || "";
 const esc = s => String(s ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function fmtTime(iso) {
   if (!iso) return "—";
@@ -162,14 +256,12 @@ function directionClass(direction) {
 function decisionClass(decision) {
   return decision === "買い" ? "badge-buy" : decision === "売り" ? "badge-sell" : "badge-flat";
 }
-fetch("data/forecast.json", { cache: "no-store" })
-  .then(r => r.json())
-  .then(data => {
+function render(data) {
     const latestEl = document.getElementById("latest");
     const summaryEl = document.getElementById("summary");
     if (!data.latest) {
-      latestEl.textContent = "初回の予測データは、次回の予測実行後に表示されます。";
-      summaryEl.innerHTML = `<div class="stat"><div class="label">実績はまだありません</div></div>`;
+      latestEl.textContent = T().noData;
+      summaryEl.innerHTML = `<div class="stat"><div class="label">${T().noSummary}</div></div>`;
       return;
     }
     const l = data.latest;
@@ -177,38 +269,39 @@ fetch("data/forecast.json", { cache: "no-store" })
     const arrow = l.direction === "上昇" ? "↗" : l.direction === "下落" ? "↘" : "→";
     latestEl.innerHTML =
       `<div class="latest-head">` +
-        `<span class="conclusion">${esc(l.direction)}見通し</span>` +
-        `<span class="badge ${decisionClass(l.decision)}">${esc(l.decision)}</span>` +
+        `<span class="conclusion">${esc(T().outlook(trDirection(l.direction)))}</span>` +
+        `<span class="badge ${decisionClass(l.decision)}">${esc(trDecision(l.decision))}</span>` +
       `</div>` +
-      `<div class="target">対象: ${fmtTime(l.base_time_jst)} の価格から ${fmtTime(l.target_time_jst)} の価格まで（${slotLabel(l.slot)}枠）</div>` +
+      `<div class="target">${T().target(fmtTime(l.base_time_jst), fmtTime(l.target_time_jst), slotLabel(l.slot))}</div>` +
       `<div class="price-flow">` +
-        `<div class="price-box"><div class="label">基準価格</div><div class="value">${yen(l.base_price)}</div><div class="time">${fmtTime(l.base_time_jst)}時点</div></div>` +
+        `<div class="price-box"><div class="label">${T().base}</div><div class="value">${yen(l.base_price)}</div><div class="time">${T().at(fmtTime(l.base_time_jst))}</div></div>` +
         `<div><div class="arrow">${arrow}</div><div class="move ${moveClass}">${signed(l.predicted_move_yen)}</div></div>` +
-        `<div class="price-box"><div class="label">予測価格</div><div class="value">${yen(l.predicted_price)}</div><div class="time">${fmtTime(l.target_time_jst)}時点</div></div>` +
+        `<div class="price-box"><div class="label">${T().predicted}</div><div class="value">${yen(l.predicted_price)}</div><div class="time">${T().at(fmtTime(l.target_time_jst))}</div></div>` +
       `</div>` +
       `<div class="detail-grid">` +
         (l.guide_width_yen != null
-          ? `<div class="detail"><div class="label">値動きの目安（平均的な値動き幅）</div><div class="value">上下約${l.guide_width_yen.toFixed(2)}円</div><div class="note">${yen(l.guide_lower_price)}〜${yen(l.guide_upper_price)}</div></div>`
+          ? `<div class="detail"><div class="label">${T().guide}</div><div class="value">${T().guideVal(l.guide_width_yen.toFixed(2))}</div><div class="note">${yen(l.guide_lower_price)}〜${yen(l.guide_upper_price)}</div></div>`
           : "") +
         (l.wide_lower_price != null
-          ? `<div class="detail"><div class="label">広めの価格帯（終値が収まる割合は過去約8割）</div><div class="value">${yen(l.wide_lower_price)}〜${yen(l.wide_upper_price)}</div></div>`
+          ? `<div class="detail"><div class="label">${T().wide}</div><div class="value">${yen(l.wide_lower_price)}〜${yen(l.wide_upper_price)}</div></div>`
           : "") +
         (l.stop_guide_price != null
-          ? `<div class="detail"><div class="label">損切り目安</div><div class="value">${yen(l.stop_guide_price)}</div><div class="note">大きな損失を抑えるための参考で、約定価格を保証しません</div></div>`
-          : `<div class="detail"><div class="label">損切り目安</div><div class="value">—</div><div class="note">取引見送りのため表示しません</div></div>`) +
+          ? `<div class="detail"><div class="label">${T().stop}</div><div class="value">${yen(l.stop_guide_price)}</div><div class="note">${T().stopNote}</div></div>`
+          : `<div class="detail"><div class="label">${T().stop}</div><div class="value">—</div><div class="note">${T().stopNone}</div></div>`) +
       `</div>` +
-      `<div class="reason"><span class="label">判断の理由</span>${esc(l.decision_reason)}</div>` +
-      `<div class="note updated">更新: ${fmtTime(data.updated_at_jst)}</div>`;
+      `<div class="reason"><span class="label">${T().reason}</span>${esc(trReason(l.decision_reason))}</div>` +
+      `<div class="note updated">${T().updated(fmtTime(data.updated_at_jst))}</div>`;
 
     const s = data.summary || {};
     const pnlClass = (s.total_raw_pnl_yen ?? 0) >= 0 ? "pos" : "neg";
     summaryEl.innerHTML =
-      `<div class="stat"><div class="label">決済済み</div><div class="value">${s.settled ?? 0}回</div><div class="sub2">取引 ${s.trades ?? 0}回・見送り ${s.no_trades ?? 0}回</div></div>` +
-      `<div class="stat"><div class="label">方向的中率</div><div class="value">${pct(s.direction_accuracy)}</div><div class="sub2">決済済みの回</div></div>` +
-      `<div class="stat"><div class="label">勝率</div><div class="value">${pct(s.win_rate)}</div><div class="sub2">取引した回</div></div>` +
-      `<div class="stat"><div class="label">損益合計（素）</div><div class="value ${pnlClass}">${signed(s.total_raw_pnl_yen)}</div><div class="sub2">1通貨あたり</div></div>`;
+      `<div class="stat"><div class="label">${T().settled}</div><div class="value">${T().times(s.settled ?? 0)}</div><div class="sub2">${T().settledSub(s.trades ?? 0, s.no_trades ?? 0)}</div></div>` +
+      `<div class="stat"><div class="label">${T().dirAcc}</div><div class="value">${pct(s.direction_accuracy)}</div><div class="sub2">${T().dirAccSub}</div></div>` +
+      `<div class="stat"><div class="label">${T().win}</div><div class="value">${pct(s.win_rate)}</div><div class="sub2">${T().winSub}</div></div>` +
+      `<div class="stat"><div class="label">${T().pnl}</div><div class="value ${pnlClass}">${signed(s.total_raw_pnl_yen)}</div><div class="sub2">${T().pnlSub}</div></div>`;
 
     const tbody = document.querySelector("#history tbody");
+    tbody.innerHTML = "";
     [...(data.history || [])].reverse().forEach(h => {
       const tr = document.createElement("tr");
       const pnl = h.raw_pnl_yen == null ? "—" :
@@ -218,17 +311,22 @@ fetch("data/forecast.json", { cache: "no-store" })
       const hit = h.direction_hit == null ? "—" :
         `<span class="hit ${h.direction_hit ? "pos" : "neg"}">${h.direction_hit ? "○" : "×"}</span>`;
       tr.innerHTML =
-        `<td>${fmtTime(h.base_time_jst)}→${fmtTime(h.target_time_jst)}（${slotLabel(h.slot)}）</td>` +
-        `<td><span class="pill ${directionClass(h.direction)}">${esc(h.direction)}</span></td>` +
-        `<td><span class="pill ${decisionClass(h.decision)}">${esc(h.decision)}</span></td>` +
+        `<td>${fmtTime(h.base_time_jst)}→${fmtTime(h.target_time_jst)} (${slotLabel(h.slot)})</td>` +
+        `<td><span class="pill ${directionClass(h.direction)}">${esc(trDirection(h.direction))}</span></td>` +
+        `<td><span class="pill ${decisionClass(h.decision)}">${esc(trDecision(h.decision))}</span></td>` +
         `<td>${yen(h.base_price)}</td><td>${yen(h.predicted_price)}</td>` +
-        `<td>${h.status === "SETTLED" ? yen(h.settlement_price) : "結果待ち"}</td>` +
+        `<td>${h.status === "SETTLED" ? yen(h.settlement_price) : T().waiting}</td>` +
         `<td>${move}</td><td>${pnl}</td><td>${hit}</td>`;
       tbody.appendChild(tr);
     });
-  })
+}
+applyStatic();
+document.getElementById("latest").textContent = T().loading;
+fetch("data/forecast.json", { cache: "no-store" })
+  .then(r => r.json())
+  .then(data => { DATA = data; render(data); })
   .catch(() => {
-    document.getElementById("latest").textContent = "データを読み込めませんでした。";
+    document.getElementById("latest").textContent = T().loadError;
   });
 </script>
 </body>
