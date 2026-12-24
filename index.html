@@ -3,53 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ドル円AI予測</title>
+<title>ドル円AI予測｜朝・夜の方向予測と結果記録</title>
+<meta name="description" content="AIモデルによるドル円の方向予測と、その結果の記録を公表しています。朝（11時→24時）と夜（24時→翌11時）の1日2回更新。紙上運用のため実際の注文は行っていません。">
+<meta property="og:title" content="ドル円AI予測">
+<meta property="og:description" content="AIモデルによるドル円の方向予測と結果の記録。朝・夜の1日2回更新。">
+<meta property="og:type" content="website">
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9b79179de0d84832b06a97e49d841c62"}'></script><!-- End Cloudflare Web Analytics -->
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 760px; padding: 24px 16px 48px; line-height: 1.6; color: #1a1a1a; }
-  h1 { font-size: 1.6rem; margin-bottom: 4px; }
-  h2 { font-size: 1.15rem; margin-top: 32px; border-bottom: 2px solid #ddd; padding-bottom: 4px; }
-  .sub { color: #555; margin-top: 0; }
-  .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-top: 12px; }
-  .conclusion { font-size: 1.25rem; font-weight: bold; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
-  th, td { border-bottom: 1px solid #e5e5e5; padding: 6px 8px; text-align: right; white-space: nowrap; }
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --text: #17202b;
+    --muted: #5b6b7d;
+    --border: #dde3ec;
+    --accent: #2563eb;
+    --up: #0a7a4b;
+    --up-bg: #e2f4ea;
+    --down: #c0392b;
+    --down-bg: #fbe9e7;
+    --flat: #8a6d1a;
+    --flat-bg: #fdf3d7;
+    --shadow: 0 1px 3px rgba(16, 32, 54, .08), 0 4px 14px rgba(16, 32, 54, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e141d;
+      --surface: #17202c;
+      --surface-2: #1e2a3a;
+      --text: #e8eef6;
+      --muted: #9db0c4;
+      --border: #2a3a4f;
+      --accent: #6ea8ff;
+      --up: #3ecf8e;
+      --up-bg: #123528;
+      --down: #ff8a7a;
+      --down-bg: #3d1f1a;
+      --flat: #f2c94c;
+      --flat-bg: #38300f;
+      --shadow: 0 1px 3px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+  .container { max-width: 820px; margin: 0 auto; padding: 20px 14px 48px; }
+  header { padding: 8px 2px 4px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: .02em; }
+  h1 .ai { color: var(--accent); }
+  .sub { color: var(--muted); margin: 0; font-size: .95rem; }
+  h2 { font-size: 1.15rem; margin: 34px 0 12px; padding-left: 10px; border-left: 4px solid var(--accent); line-height: 1.35; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+  .note { color: var(--muted); font-size: .85rem; }
+  .pos { color: var(--up); } .neg { color: var(--down); }
+
+  /* 最新予測 */
+  .latest-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .conclusion { font-size: 1.55rem; font-weight: 800; line-height: 1.3; }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: .9rem; font-weight: 700; }
+  .badge-up, .badge-buy { color: var(--up); background: var(--up-bg); }
+  .badge-down, .badge-sell { color: var(--down); background: var(--down-bg); }
+  .badge-flat { color: var(--flat); background: var(--flat-bg); }
+  .target { color: var(--muted); margin-top: 6px; font-size: .95rem; }
+  .price-flow {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    background: var(--surface-2); border-radius: 12px; padding: 16px 10px; margin: 16px 0 6px;
+    text-align: center; flex-wrap: wrap;
+  }
+  .price-box .label { color: var(--muted); font-size: .8rem; }
+  .price-box .value { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .price-box .time { color: var(--muted); font-size: .8rem; }
+  .arrow { font-size: 1.5rem; color: var(--muted); line-height: 1; }
+  .move { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 14px; }
+  .detail { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+  .detail .label { color: var(--muted); font-size: .8rem; }
+  .detail .value { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .reason { margin-top: 14px; font-size: .95rem; }
+  .reason .label { color: var(--muted); font-size: .8rem; display: block; }
+  .updated { margin-top: 14px; text-align: right; }
+
+  /* 紙上実績カード */
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 640px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 12px; text-align: center; box-shadow: var(--shadow); }
+  .stat .label { color: var(--muted); font-size: .8rem; }
+  .stat .value { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.35; }
+  .stat .sub2 { color: var(--muted); font-size: .78rem; }
+
+  /* 過去一覧 */
+  .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  thead th { background: var(--surface-2); color: var(--muted); font-size: .8rem; font-weight: 700; }
+  th, td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
   th:first-child, td:first-child { text-align: left; }
-  .wrap { overflow-x: auto; }
-  .pos { color: #0a7a2f; } .neg { color: #c0392b; }
-  .note { color: #555; font-size: 0.85rem; }
-  footer { margin-top: 40px; color: #555; font-size: 0.85rem; border-top: 1px solid #ddd; padding-top: 12px; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:nth-child(even) { background: var(--surface-2); }
+  .hit { font-weight: 800; }
+  .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .82rem; font-weight: 700; }
+
+  footer { margin-top: 40px; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--border); padding-top: 14px; }
+  @media (max-width: 480px) {
+    h1 { font-size: 1.45rem; }
+    .conclusion { font-size: 1.35rem; }
+    .price-box .value { font-size: 1.35rem; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .card { padding: 15px; }
+  }
 </style>
 </head>
 <body>
-<h1>ドル円AI予測</h1>
-<p class="sub">AIモデルによるドル円の方向予測と、その結果の記録です。朝（11時→24時）と夜（24時→翌11時）の2回更新します。</p>
+<div class="container">
+<header>
+  <h1>ドル円<span class="ai">AI</span>予測</h1>
+  <p class="sub">AIモデルによるドル円の方向予測と、その結果の記録です。<br>朝（11時→24時）と夜（24時→翌11時）の1日2回更新します。</p>
+</header>
 
 <h2>最新予測</h2>
 <div class="card" id="latest">読み込み中…</div>
 
 <h2>紙上実績</h2>
-<div class="card" id="summary">読み込み中…</div>
+<div class="stats" id="summary">
+  <div class="stat"><div class="label">読み込み中…</div></div>
+</div>
 <p class="note">損益はスプレッド・スワップを引かない素の値動き（1通貨あたり）です。実際の注文は行っていません。</p>
+
+<!-- アフィリエイト設置場所（将来用）: 紙上実績と過去一覧の間。今は広告・リンクなし -->
 
 <h2>過去の予測と結果</h2>
 <div class="wrap"><table id="history">
 <thead><tr><th>対象</th><th>見通し</th><th>判断</th><th>基準価格</th><th>予測価格</th><th>結果価格</th><th>値動き</th><th>損益</th><th>的中</th></tr></thead>
 <tbody></tbody>
 </table></div>
+<p class="note">損益は取引した場合の素の値動きです。見送りの回は損益なし（—）として記録しています。</p>
 
 <footer>
-<p>本サイトはAIモデルの予測値と実績を公表するもので、投資助言ではありません。予測の正確性を保証するものではなく、投資判断はご自身の責任で行ってください。</p>
+<p>本サイトはAIモデルの予測値と実績を公表するもので、投資助言ではありません。予測の正確性を保証するものではなく、投資判断はご自身の責任で行ってください。紙上運用のため、実際の注文は行っていません。</p>
 </footer>
+</div>
 
 <script>
 const yen = v => v == null ? "—" : v.toFixed(3) + "円";
 const signed = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(3) + "円";
 const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
 const slotLabel = s => s === "morning" ? "朝" : s === "evening" ? "夜" : "";
+const esc = s => String(s ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function fmtTime(iso) {
   if (!iso) return "—";
   const d = new Date(iso);
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+function directionClass(direction) {
+  return direction === "上昇" ? "badge-up" : direction === "下落" ? "badge-down" : "badge-flat";
+}
+function decisionClass(decision) {
+  return decision === "買い" ? "badge-buy" : decision === "売り" ? "badge-sell" : "badge-flat";
 }
 fetch("data/forecast.json", { cache: "no-store" })
   .then(r => r.json())
@@ -58,37 +169,61 @@ fetch("data/forecast.json", { cache: "no-store" })
     const summaryEl = document.getElementById("summary");
     if (!data.latest) {
       latestEl.textContent = "初回の予測データは、次回の予測実行後に表示されます。";
-      summaryEl.textContent = "実績はまだありません。";
+      summaryEl.innerHTML = `<div class="stat"><div class="label">実績はまだありません</div></div>`;
       return;
     }
     const l = data.latest;
+    const moveClass = (l.predicted_move_yen ?? 0) >= 0 ? "pos" : "neg";
+    const arrow = l.direction === "上昇" ? "↗" : l.direction === "下落" ? "↘" : "→";
     latestEl.innerHTML =
-      `<div class="conclusion">${l.direction}見通し・${l.decision}</div>` +
-      `<div>理由: ${l.decision_reason ?? "—"}</div>` +
-      `<div>対象: ${fmtTime(l.base_time_jst)} の価格から ${fmtTime(l.target_time_jst)} の価格まで（${slotLabel(l.slot)}枠）</div>` +
-      `<div>基準価格: ${yen(l.base_price)}　予測価格: ${yen(l.predicted_price)}（${signed(l.predicted_move_yen)}）</div>` +
-      (l.guide_width_yen != null
-        ? `<div>値動きの目安: 上下約${l.guide_width_yen.toFixed(2)}円（${yen(l.guide_lower_price)}〜${yen(l.guide_upper_price)}）</div>`
-        : "") +
-      (l.stop_guide_price != null ? `<div>損切り目安: ${yen(l.stop_guide_price)}</div>` : "") +
-      `<div class="note">更新: ${fmtTime(data.updated_at_jst)}</div>`;
+      `<div class="latest-head">` +
+        `<span class="conclusion">${esc(l.direction)}見通し</span>` +
+        `<span class="badge ${decisionClass(l.decision)}">${esc(l.decision)}</span>` +
+      `</div>` +
+      `<div class="target">対象: ${fmtTime(l.base_time_jst)} の価格から ${fmtTime(l.target_time_jst)} の価格まで（${slotLabel(l.slot)}枠）</div>` +
+      `<div class="price-flow">` +
+        `<div class="price-box"><div class="label">基準価格</div><div class="value">${yen(l.base_price)}</div><div class="time">${fmtTime(l.base_time_jst)}時点</div></div>` +
+        `<div><div class="arrow">${arrow}</div><div class="move ${moveClass}">${signed(l.predicted_move_yen)}</div></div>` +
+        `<div class="price-box"><div class="label">予測価格</div><div class="value">${yen(l.predicted_price)}</div><div class="time">${fmtTime(l.target_time_jst)}時点</div></div>` +
+      `</div>` +
+      `<div class="detail-grid">` +
+        (l.guide_width_yen != null
+          ? `<div class="detail"><div class="label">値動きの目安（平均的な値動き幅）</div><div class="value">上下約${l.guide_width_yen.toFixed(2)}円</div><div class="note">${yen(l.guide_lower_price)}〜${yen(l.guide_upper_price)}</div></div>`
+          : "") +
+        (l.wide_lower_price != null
+          ? `<div class="detail"><div class="label">広めの価格帯（終値が収まる割合は過去約8割）</div><div class="value">${yen(l.wide_lower_price)}〜${yen(l.wide_upper_price)}</div></div>`
+          : "") +
+        (l.stop_guide_price != null
+          ? `<div class="detail"><div class="label">損切り目安</div><div class="value">${yen(l.stop_guide_price)}</div><div class="note">大きな損失を抑えるための参考で、約定価格を保証しません</div></div>`
+          : `<div class="detail"><div class="label">損切り目安</div><div class="value">—</div><div class="note">取引見送りのため表示しません</div></div>`) +
+      `</div>` +
+      `<div class="reason"><span class="label">判断の理由</span>${esc(l.decision_reason)}</div>` +
+      `<div class="note updated">更新: ${fmtTime(data.updated_at_jst)}</div>`;
+
     const s = data.summary || {};
+    const pnlClass = (s.total_raw_pnl_yen ?? 0) >= 0 ? "pos" : "neg";
     summaryEl.innerHTML =
-      `決済済み ${s.settled ?? 0}回（取引 ${s.trades ?? 0}回・見送り ${s.no_trades ?? 0}回）` +
-      `　方向的中率 ${pct(s.direction_accuracy)}　勝率 ${pct(s.win_rate)}` +
-      `　損益合計 <span class="${(s.total_raw_pnl_yen ?? 0) >= 0 ? "pos" : "neg"}">${signed(s.total_raw_pnl_yen)}</span>`;
+      `<div class="stat"><div class="label">決済済み</div><div class="value">${s.settled ?? 0}回</div><div class="sub2">取引 ${s.trades ?? 0}回・見送り ${s.no_trades ?? 0}回</div></div>` +
+      `<div class="stat"><div class="label">方向的中率</div><div class="value">${pct(s.direction_accuracy)}</div><div class="sub2">決済済みの回</div></div>` +
+      `<div class="stat"><div class="label">勝率</div><div class="value">${pct(s.win_rate)}</div><div class="sub2">取引した回</div></div>` +
+      `<div class="stat"><div class="label">損益合計（素）</div><div class="value ${pnlClass}">${signed(s.total_raw_pnl_yen)}</div><div class="sub2">1通貨あたり</div></div>`;
+
     const tbody = document.querySelector("#history tbody");
     [...(data.history || [])].reverse().forEach(h => {
       const tr = document.createElement("tr");
       const pnl = h.raw_pnl_yen == null ? "—" :
         `<span class="${h.raw_pnl_yen >= 0 ? "pos" : "neg"}">${signed(h.raw_pnl_yen)}</span>`;
+      const move = h.price_move_yen == null ? "—" :
+        `<span class="${h.price_move_yen >= 0 ? "pos" : "neg"}">${signed(h.price_move_yen)}</span>`;
+      const hit = h.direction_hit == null ? "—" :
+        `<span class="hit ${h.direction_hit ? "pos" : "neg"}">${h.direction_hit ? "○" : "×"}</span>`;
       tr.innerHTML =
         `<td>${fmtTime(h.base_time_jst)}→${fmtTime(h.target_time_jst)}（${slotLabel(h.slot)}）</td>` +
-        `<td>${h.direction ?? "—"}</td><td>${h.decision}</td>` +
+        `<td><span class="pill ${directionClass(h.direction)}">${esc(h.direction)}</span></td>` +
+        `<td><span class="pill ${decisionClass(h.decision)}">${esc(h.decision)}</span></td>` +
         `<td>${yen(h.base_price)}</td><td>${yen(h.predicted_price)}</td>` +
         `<td>${h.status === "SETTLED" ? yen(h.settlement_price) : "結果待ち"}</td>` +
-        `<td>${signed(h.price_move_yen)}</td><td>${pnl}</td>` +
-        `<td>${h.direction_hit == null ? "—" : h.direction_hit ? "○" : "×"}</td>`;
+        `<td>${move}</td><td>${pnl}</td><td>${hit}</td>`;
       tbody.appendChild(tr);
     });
   })
