@@ -173,7 +173,7 @@ const I18N = {
   },
   en: {
     title: 'USD/JPY <span class="ai">AI</span> Forecast', docTitle: 'USD/JPY AI Forecast | Morning & Evening Outlook and Results',
-    sub: 'AI model forecasts for USD/JPY direction, with a public record of the results.<br>Updated twice a day: morning (11:00→24:00 JST) and evening (24:00→11:00 JST).',
+    sub: 'AI model forecasts for USD/JPY direction, with a public record of the results.<br>Updated twice a day: morning (02:00→15:00 UTC) and evening (15:00→02:00 UTC).',
     latest: 'Latest forecast', summary: 'Paper-trading record', history: 'Past forecasts and results',
     summaryNote: 'Profit/loss is the raw price move per unit, before spread and swap. No real orders are placed.',
     historyNote: 'Profit/loss shows the raw move if traded. No-trade slots are recorded with no profit/loss (—).',
@@ -181,7 +181,7 @@ const I18N = {
     head: ['Period','Outlook','Decision','Base','Forecast','Result','Move','P/L','Hit'],
     loading: 'Loading…', noData: 'The first forecast will appear after the next scheduled run.', noSummary: 'No record yet',
     loadError: 'Could not load the data.', outlook: d => d + ' outlook',
-    target: (a,b,s) => `Period: from the ${a} price to the ${b} price (${s} slot, JST)`,
+    target: (a,b,s) => `Period: from the ${a} price to the ${b} price (${s} slot)`,
     base: 'Base price', predicted: 'Forecast price', at: t => 'at ' + t,
     guide: 'Typical move size (average range)', guideVal: v => `about ±${v} yen`,
     wide: 'Wider band (past closes fell inside about 80% of the time)',
@@ -248,6 +248,9 @@ const esc = s => String(s ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"
 function fmtTime(iso) {
   if (!iso) return "—";
   const d = new Date(iso);
+  if (lang === 'en') {
+    return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;
+  }
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 function directionClass(direction) {
