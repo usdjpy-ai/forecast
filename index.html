@@ -269,8 +269,8 @@ function render(data) {
     }
     const l = data.latest;
     const moveClass = (l.predicted_move_yen ?? 0) >= 0 ? "pos" : "neg";
-    const arrow = l.direction === "上昇" ? "↗" : l.direction === "下落" ? "↘" : "→";
-    latestEl.innerHTML =
+    const arrow = l.direction === "上昇" ? "↗" : l.direction === "下落" ? "↘" : "→"; const noTrade = !l.direction || l.decision === "取引見送り";
+    latestEl.innerHTML = noTrade ? `<div class="latest-head"><span class="conclusion">${esc(trDecision(l.decision || "取引見送り"))}</span></div><div class="target">${T().target(fmtTime(l.base_time_jst), fmtTime(l.target_time_jst), slotLabel(l.slot))}</div><div class="reason"><span class="label">${T().reason}</span>${esc(trReason(l.decision_reason))}</div><div class="note updated">${T().updated(fmtTime(data.updated_at_jst))}</div>` :
       `<div class="latest-head">` +
         `<span class="conclusion">${esc(T().outlook(trDirection(l.direction)))}</span>` +
         `<span class="badge ${decisionClass(l.decision)}">${esc(trDecision(l.decision))}</span>` +
@@ -315,9 +315,9 @@ function render(data) {
         `<span class="hit ${h.direction_hit ? "pos" : "neg"}">${h.direction_hit ? "○" : "×"}</span>`;
       tr.innerHTML =
         `<td>${fmtTime(h.base_time_jst)}→${fmtTime(h.target_time_jst)} (${slotLabel(h.slot)})</td>` +
-        `<td><span class="pill ${directionClass(h.direction)}">${esc(trDirection(h.direction))}</span></td>` +
+        `<td><span class="pill ${directionClass(h.direction)}">${(!h.direction || h.decision === "取引見送り") ? "—" : esc(trDirection(h.direction))}</span></td>` +
         `<td><span class="pill ${decisionClass(h.decision)}">${esc(trDecision(h.decision))}</span></td>` +
-        `<td>${yen(h.base_price)}</td><td>${yen(h.predicted_price)}</td>` +
+        `<td>${yen(h.base_price)}</td><td>${(!h.direction || h.decision === "取引見送り") ? "—" : yen(h.predicted_price)}</td>` +
         `<td>${h.status === "SETTLED" ? yen(h.settlement_price) : T().waiting}</td>` +
         `<td>${move}</td><td>${pnl}</td><td>${hit}</td>`;
       tbody.appendChild(tr);
